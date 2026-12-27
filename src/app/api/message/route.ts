@@ -1,6 +1,10 @@
 import { ConversationNotFoundError } from "@/errors/conversations.error";
 import { createConversation } from "@/services/conversation.service";
-import { createMessage } from "@/services/message.service";
+import {
+  createMessage,
+  getMessagesByConversationId,
+} from "@/services/message.service";
+import { formattedMessagesForLLM } from "@/utils/format-messages";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
@@ -41,6 +45,34 @@ export async function POST(req: NextRequest) {
       content,
     });
     return NextResponse.json({ message }, { status: 201 });
+  } catch (error) {
+    if (error instanceof ConversationNotFoundError) {
+      return NextResponse.json({ message: error.message }, { status: 404 });
+    }
+    return NextResponse.json(
+      { message: "Internal Server Error" },
+      { status: 500 },
+    );
+  }
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const conversationId = req.nextUrl.searchParams.get("conversationId");
+
+    // if conversationId is null
+    if (!conversationId) {
+      return NextResponse.json(
+        { message: "conversationId is required .." },
+        { status: 400 },
+      );
+    }
+
+    const messages = await getMessagesByConversationId(conversationId);
+
+    const formattedMessages = formattedMessagesForLLM(messages)
+
+    return NextResponse.json(formattedMessages, { status: 200 });
   } catch (error) {
     if (error instanceof ConversationNotFoundError) {
       return NextResponse.json({ message: error.message }, { status: 404 });

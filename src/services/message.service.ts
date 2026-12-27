@@ -22,3 +22,20 @@ export async function createMessage({
 
   return prisma.message.create({ data: { conversationId, role, content } });
 }
+
+export async function getMessagesByConversationId(conversationId: string) {
+  // find conversation
+  const conversation = await prisma.conversation.findUnique({
+    where: { id: conversationId },
+  });
+
+  if (!conversation) {
+    throw new ConversationNotFoundError();
+  }
+
+  return prisma.message.findMany({
+    where: { conversationId },
+    orderBy: { createdAt: "asc" },
+    // select: {id:true, role: true, content: true },
+  });
+}
