@@ -10,13 +10,11 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    const { messages } = body ;
-
-    
+    const { messages } = body;
 
     const completion = await client.chat.completions.create({
       model: "openrouter/free",
-   messages
+      messages,
     });
     return NextResponse.json({
       success: true,
