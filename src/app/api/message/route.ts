@@ -1,3 +1,4 @@
+import { AIServiceError } from "@/errors/ai.error";
 import { ConversationNotFoundError } from "@/errors/conversations.error";
 import { sendMessage } from "@/services/chat.service";
 import { getMessagesByConversationId } from "@/services/message.service";
@@ -45,6 +46,9 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     if (error instanceof ConversationNotFoundError) {
       return NextResponse.json({ message: error.message }, { status: 404 });
+    }
+    if (error instanceof AIServiceError) {
+      return NextResponse.json({ message: error.message }, { status: 503 });
     }
 
     console.error("Send message failed:", error);

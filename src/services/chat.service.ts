@@ -1,8 +1,6 @@
+import { generateAIResponse } from "./ai.service";
 import { createConversation } from "./conversation.service";
-import {
-  createMessage,
-  getMessagesByConversationId,
-} from "./message.service";
+import { createMessage, getMessagesByConversationId } from "./message.service";
 import { formattedMessagesForLLM } from "@/utils/format-messages";
 
 type SendMessageInput = {
@@ -18,7 +16,7 @@ export async function sendMessage(input: SendMessageInput) {
   if (!conversationId) {
     const conversation = await createConversation(
       input.userId,
-      input.content.trim()
+      input.content.trim(),
     );
 
     conversationId = conversation.id;
@@ -31,15 +29,23 @@ export async function sendMessage(input: SendMessageInput) {
   }
 
   // Step 2: Get conversation history
-  const conversationHistory =
-    await getMessagesByConversationId(conversationId);
+  const conversationHistory = await getMessagesByConversationId(conversationId);
 
   // Step 3: Format messages for LLM
-  const formattedMessages =
-    formattedMessagesForLLM(conversationHistory);
+  const formattedMessages = formattedMessagesForLLM(conversationHistory);
+
+  // Step 4: Generate AI response
+  const aiResponse = await generateAIResponse(formattedMessages);
+
+  //  step 5: Save AI response
+  const assistantMessage = await createMessage({
+    conversationId,
+    role: "ASSISTANT",
+    content: aiResponse,
+  });
 
   return {
     conversationId,
-    messages: formattedMessages,
+    assistantMessage,
   };
 }
